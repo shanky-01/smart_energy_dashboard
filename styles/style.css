@@ -221,3 +221,7 @@ hr { border-color: rgba(0,180,216,0.08) !important; }
     padding: 16px;
     margin-bottom: 16px;
 }
+
+
+/* Readable metrics on the dark theme */
+[data-testid="stMetricValue"] { color: #e0f0ff !important; }

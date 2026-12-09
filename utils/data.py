@@ -1,4 +1,8 @@
 # utils/data.py — All mock data matching the React/Figma source exactly
+import os
+import csv
+
+
 
 REALTIME_DATA = [
     {"time": "00:00", "AC": 2.1, "Pump": 1.2, "Irrigation": 0.8, "Lights": 0.3, "Fridge": 0.5},
@@ -136,3 +140,36 @@ DEVICE_COLORS = {
     "lights":     "#ffd60a",
     "washer":     "#4d7fa8",
 }
+
+
+# ─────────────────────────────────────────────────────────────
+# Real Home Energy ML Dataset
+# ─────────────────────────────────────────────────────────────
+
+ML_DATA_PATH = os.path.join(
+    os.path.dirname(os.path.dirname(__file__)),
+    "dataset",
+    "home_energy.csv"
+)
+
+def load_home_ml_data():
+    """Load the home-energy dataset WITHOUT pandas.
+    Returns a list of dicts (one per row); numeric values become floats."""
+    if not os.path.exists(ML_DATA_PATH):
+        return []
+
+    with open(ML_DATA_PATH, newline="", encoding="utf-8") as f:
+        sample = f.read(2048)
+        f.seek(0)
+        # Your file is named .csv but was read with sep="\t",
+        # so detect tab vs comma automatically.
+        delimiter = "\t" if sample.count("\t") > sample.count(",") else ","
+        rows = list(csv.DictReader(f, delimiter=delimiter))
+
+    for row in rows:
+        for key, value in row.items():
+            try:
+                row[key] = float(value)
+            except (ValueError, TypeError):
+                pass   # leave dates and text as strings
+    return rows

@@ -158,36 +158,104 @@ def render_settings():
 
         elif active_section == "Devices":
             st.markdown(glass_panel(header_html), unsafe_allow_html=True)
-            st.markdown('<p style="color:#2d5a7a;font-size:11px;margin-bottom:14px;">Manage registered IoT devices and sensor channel mapping</p>',
-                        unsafe_allow_html=True)
+            st.markdown("""
+<p style="color:#4d7fa8;font-size:11px;margin:0 0 14px 0;">
+  Manage registered devices. Remove any appliance that is broken or no longer in use.
+</p>""", unsafe_allow_html=True)
+
             devices = st.session_state.devices
-            for i, d in enumerate(devices):
-                col_icon, col_info, col_status = st.columns([1, 6, 2])
-                with col_icon:
-                    st.markdown(f"""
-<div style="
-    background:rgba(0,180,216,0.1); border:1px solid rgba(0,180,216,0.18);
-    border-radius:8px; padding:8px; text-align:center; margin-top:10px;
-    font-size:18px;
-">{d['icon']}</div>""", unsafe_allow_html=True)
-                with col_info:
-                    st.markdown(f"""
-<div style="padding-top:12px;">
-  <p style="color:#c8def5;font-size:13px;margin:0;">{d['name']}</p>
-  <p style="color:#2d5a7a;font-size:10px;font-family:'JetBrains Mono',monospace;margin:2px 0 0 0;">
-    ID: {d['id']} · ACS712 ch{i+1}
+
+            if not devices:
+                st.markdown("""
+<div style="background:rgba(0,180,216,0.04);border:1px dashed rgba(0,180,216,0.15);
+     border-radius:12px;padding:30px;text-align:center;">
+  <p style="font-size:24px;margin:0 0 8px 0;">📭</p>
+  <p style="color:#4d7fa8;font-size:13px;margin:0;">No devices registered.</p>
+  <p style="color:#2d5a7a;font-size:11px;margin:6px 0 0 0;">
+    Go to ➕ Add Appliance to register a device.
   </p>
 </div>""", unsafe_allow_html=True)
-                with col_status:
+            else:
+                if "confirm_delete_id" not in st.session_state:
+                    st.session_state.confirm_delete_id = None
+
+                for i, d in enumerate(devices):
                     status_color = "#00e5a0" if d["status"] else "#4d7fa8"
-                    st.markdown(f"""
-<div style="display:flex;align-items:center;gap:6px;padding-top:16px;">
+                    is_confirming = st.session_state.confirm_delete_id == d["id"]
+                    bg  = "rgba(255,61,61,0.05)" if is_confirming else "rgba(10,22,40,0.4)"
+                    bdr = "rgba(255,61,61,0.2)"  if is_confirming else "rgba(0,180,216,0.08)"
+
+                    col_icon, col_info, col_status, col_del = st.columns([1, 5, 2, 2])
+
+                    with col_icon:
+                        st.markdown(f"""
+<div style="background:rgba(0,180,216,0.1);border:1px solid rgba(0,180,216,0.18);
+     border-radius:8px;padding:8px;text-align:center;margin-top:8px;font-size:18px;">
+  {d['icon']}
+</div>""", unsafe_allow_html=True)
+
+                    with col_info:
+                        st.markdown(f"""
+<div style="padding-top:10px;">
+  <p style="color:#c8def5;font-size:13px;margin:0;font-weight:600;">{d['name']}</p>
+  <p style="color:#2d5a7a;font-size:10px;font-family:'JetBrains Mono',monospace;margin:2px 0 0 0;">
+    ID: {d['id']} · {d['power']} kW
+  </p>
+</div>""", unsafe_allow_html=True)
+
+                    with col_status:
+                        st.markdown(f"""
+<div style="display:flex;align-items:center;gap:6px;padding-top:14px;">
   <div style="width:6px;height:6px;border-radius:50%;background:{status_color};"></div>
   <span style="color:{status_color};font-size:11px;font-family:'JetBrains Mono',monospace;">
-    {'Active' if d['status'] else 'Idle'}
+    {'Active' if d['status'] else 'Off'}
   </span>
 </div>""", unsafe_allow_html=True)
-                st.divider()
+
+                    with col_del:
+                        if not is_confirming:
+                            if st.button("🗑️ Remove", key=f"del_{d['id']}",
+                                         use_container_width=True):
+                                st.session_state.confirm_delete_id = d["id"]
+                                st.rerun()
+
+                    # Confirmation row
+                    if is_confirming:
+                        st.markdown(f"""
+<div style="background:rgba(255,61,61,0.07);border:1px solid rgba(255,61,61,0.2);
+     border-radius:10px;padding:12px 16px;margin:4px 0 8px 0;
+     display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+  <span style="font-size:16px;">⚠️</span>
+  <p style="color:#ff6b6b;font-size:12px;margin:0;flex:1;">
+    Remove <strong>{d['name']}</strong> permanently? It will disappear from all pages,
+    the sidebar, donut chart, and alert monitoring.
+  </p>
+</div>""", unsafe_allow_html=True)
+                        cc1, cc2, cc3 = st.columns([2, 2, 4])
+                        with cc1:
+                            if st.button("✅ Yes, Remove", key=f"yes_{d['id']}",
+                                         use_container_width=True):
+                                st.session_state.devices = [
+                                    x for x in st.session_state.devices
+                                    if x["id"] != d["id"]
+                                ]
+                                if "custom_appliances" in st.session_state:
+                                    st.session_state.custom_appliances = [
+                                        x for x in st.session_state.custom_appliances
+                                        if x["id"] != d["id"]
+                                    ]
+                                st.session_state.confirm_delete_id = None
+                                st.success(f"✅ **{d['name']}** has been removed from the dashboard.")
+                                st.rerun()
+                        with cc2:
+                            if st.button("❌ Cancel", key=f"no_{d['id']}",
+                                         use_container_width=True):
+                                st.session_state.confirm_delete_id = None
+                                st.rerun()
+
+                    st.divider()
+
+                st.info(f"💡 {len(devices)} device(s) registered. Use ➕ Add Appliance to register new ones.")
 
         elif active_section == "Account":
             st.markdown(glass_panel(header_html), unsafe_allow_html=True)

@@ -148,16 +148,13 @@ def section_header(title: str, subtitle: str = "", badge: str = "",
 
 def glass_panel(content_html: str, extra_style: str = "") -> str:
     """Wraps content in a glass card panel."""
-    return f"""
-<div style="
-    background: rgba(10,22,40,0.75);
-    backdrop-filter: blur(14px);
-    border: 1px solid rgba(0,180,216,0.09);
-    box-shadow: 0 4px 28px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.03);
-    border-radius: 16px;
-    padding: 20px;
-    {extra_style}
-">{content_html}</div>"""
+    # Kept on one line: a blank line inside the tag (when extra_style is empty)
+    # ends the HTML block in Markdown and shows a stray '">' on the page.
+    style = ("background:rgba(10,22,40,0.75);backdrop-filter:blur(14px);"
+             "border:1px solid rgba(0,180,216,0.09);"
+             "box-shadow:0 4px 28px rgba(0,0,0,0.45),inset 0 1px 0 rgba(255,255,255,0.03);"
+             "border-radius:16px;padding:20px;" + " ".join(extra_style.split()))
+    return f'<div style="{style}">{content_html}</div>'
 
 
 def smart_feature_card(feature: dict) -> str:
